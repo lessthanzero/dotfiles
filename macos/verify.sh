@@ -62,6 +62,14 @@ else
 fi
 
 echo ""
+echo "==> Writing assistant (Refine)"
+if [[ -d "/Applications/Refine.app" ]]; then
+  ok "Refine.app"
+else
+  warn "Refine.app missing — brew install --cask refine (see docs/writing-assistant.md)"
+fi
+
+echo ""
 if [[ "$FAIL" -eq 0 ]]; then
   echo "All required checks passed."
 else

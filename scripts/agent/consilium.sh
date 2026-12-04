@@ -9,9 +9,9 @@ LM="${HOME}/Developer/local-models"
 PT="${HOME}/Developer/personal-tools"
 OUT=""
 CONTEXT_FILE=""
-# TEMP (agy quota): default third peer is local Bonsai MLX instead of Antigravity.
-# Restore to qwen,agy,codex when agy quota resets.
-PEERS="qwen,bonsai,codex"
+# Default Tier 1: Local Qwen + Antigravity (fast, zero marginal token burn).
+# Codex is gated behind --deep to prevent unmetered cloud token burn on routine queries.
+PEERS="qwen,agy"
 WITH_CURSOR=0
 MAX_CONTEXT_CHARS=16000
 ALLOW_LARGE_CONTEXT=0
@@ -26,8 +26,9 @@ Options:
   --context FILE           Extra context prepended to the prompt
   --max-context-chars NUM  Safety character cap for context (default: 16000, ~4k tokens)
   --allow-large-context    Bypass safety cap and send full unbudgeted context
-  --peers LIST             Comma list: qwen,bonsai,mlx,agy,codex,cursor
-                           (default TEMP: qwen,bonsai,codex — bonsai stands in for agy)
+  --peers LIST             Comma list: qwen,bonsai,mlx,agy,codex,openrouter,kimi,deepseek,cursor
+                           (default: qwen,agy)
+  --deep                   Include codex peer (gpt-5.6-terra) for deep adversarial review
   --with-cursor            Append cursor peer (agent -p --mode ask)
   --out PATH               Write JSON results (default: /tmp/consilium-<ts>.json)
   -h, --help               Show help
@@ -40,6 +41,12 @@ while [[ $# -gt 0 ]]; do
     --max-context-chars) MAX_CONTEXT_CHARS="${2:-16000}"; shift 2 ;;
     --allow-large-context) ALLOW_LARGE_CONTEXT=1; shift ;;
     --peers) PEERS="${2:-}"; shift 2 ;;
+    --deep)
+      if [[ "$PEERS" != *codex* ]]; then
+        PEERS="${PEERS},codex"
+      fi
+      shift
+      ;;
     --with-cursor) WITH_CURSOR=1; shift ;;
     --out) OUT="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -79,10 +86,7 @@ if [[ -n "$CONTEXT_FILE" ]]; then
   CONTEXT="$(cat "$CONTEXT_FILE")"
   if [[ ${#CONTEXT} -gt "$MAX_CONTEXT_CHARS" && "$ALLOW_LARGE_CONTEXT" -eq 0 ]]; then
     echo "NOTICE: Context (${#CONTEXT} chars) exceeds safety budget (${MAX_CONTEXT_CHARS} chars, ~4k tokens)." >&2
-    echo "        Truncating to ${MAX_CONTEXT_CHARS} chars to prevent cloud token burnout. Pass --allow-large-context to override." >&2
-    CONTEXT="${CONTEXT:0:$MAX_CONTEXT_CHARS}
-
-[... Context truncated by Consilium token safety budget (${MAX_CONTEXT_CHARS} chars) ...]"
+    echo "        Enabling semantic context compilation to preserve relevant excerpts. Pass --allow-large-context to bypass." >&2
   fi
 fi
 
@@ -94,6 +98,8 @@ export CONSILIUM_PROMPT="$PROMPT"
 export CONSILIUM_CONTEXT="$CONTEXT"
 export CONSILIUM_PEERS="$PEERS"
 export CONSILIUM_OUT="$OUT"
+export CONSILIUM_MAX_CONTEXT_CHARS="$MAX_CONTEXT_CHARS"
+export CONSILIUM_ALLOW_LARGE_CONTEXT="$ALLOW_LARGE_CONTEXT"
 
 # Prefer personal-tools venv (has local_models); else local-models + PYTHONPATH.
 PY=""
@@ -120,6 +126,18 @@ prompt = os.environ["CONSILIUM_PROMPT"]
 context = os.environ.get("CONSILIUM_CONTEXT") or ""
 peers = [p.strip().lower() for p in os.environ["CONSILIUM_PEERS"].split(",") if p.strip()]
 out_path = Path(os.environ["CONSILIUM_OUT"])
+allow_large = os.environ.get("CONSILIUM_ALLOW_LARGE_CONTEXT") == "1"
+max_chars = int(os.environ.get("CONSILIUM_MAX_CONTEXT_CHARS", "16000"))
+
+if context and len(context) > max_chars and not allow_large:
+    try:
+        from local_models.compiler import compile_text
+        compiled = compile_text(context, query=prompt, budget_tokens=max_chars // 4)
+        if compiled and len(compiled) < len(context):
+            print(f"NOTICE: Context compiled from {len(context)} to {len(compiled)} chars via semantic budgeting.", flush=True)
+            context = compiled
+    except Exception:
+        context = context[:max_chars] + f"\n\n[... Context truncated by Consilium safety budget ({max_chars} chars) ...]"
 
 body = prompt if not context.strip() else f"CONTEXT:\n{context.strip()}\n\nQUESTION:\n{prompt.strip()}"
 
@@ -144,8 +162,32 @@ SPECS = {
     "bonsai": {"kind": "bonsai_mlx", "max_tokens": 1100, "timeout": 600},
     "mlx": {"kind": "bonsai_mlx", "max_tokens": 1100, "timeout": 600},
     "codex": {"kind": "lm", "kwargs": {"role": "codex", "timeout": 240, "max_tokens": 1100}},
+    "openrouter": {"kind": "lm", "kwargs": {"provider": "openrouter", "model": "~anthropic/claude-sonnet-latest", "timeout": 180, "max_tokens": 1100, "sanitize": True}},
+    "or": {"kind": "lm", "kwargs": {"provider": "openrouter", "model": "~anthropic/claude-sonnet-latest", "timeout": 180, "max_tokens": 1100, "sanitize": True}},
+    "kimi": {"kind": "lm", "kwargs": {"provider": "openrouter", "model": "~moonshotai/kimi-latest", "timeout": 180, "max_tokens": 1100, "sanitize": True}},
+    "deepseek": {"kind": "lm", "kwargs": {"provider": "openrouter", "model": "~deepseek/deepseek-flash-latest", "timeout": 240, "max_tokens": 1100, "sanitize": True}},
     "cursor": {"kind": "cursor"},
 }
+
+# Allow dynamic openrouter model specs (e.g. openrouter:deepseek/deepseek-r1)
+resolved_peers = []
+for p in peers:
+    if ":" in p and (p.startswith("openrouter:") or p.startswith("or:")):
+        base, override_model = p.split(":", 1)
+        SPECS[p] = {
+            "kind": "lm",
+            "kwargs": {
+                "provider": "openrouter",
+                "model": override_model,
+                "timeout": 180,
+                "max_tokens": 1100,
+                "sanitize": True,
+            },
+        }
+        resolved_peers.append(p)
+    else:
+        resolved_peers.append(p)
+peers = resolved_peers
 
 unknown = [p for p in peers if p not in SPECS]
 if unknown:

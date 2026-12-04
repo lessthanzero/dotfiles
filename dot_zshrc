@@ -75,7 +75,7 @@ if [[ -d /Applications/Docker.app/Contents/Resources/bin ]]; then
   export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
 fi
 
-# Flatpak aliases for CLI parity (e.g., Fedora Kinoite)
+# Flatpak aliases for CLI parity (e.g., Fedora Workstation)
 if command -v flatpak >/dev/null 2>&1; then
   if ! command -v cursor >/dev/null 2>&1 && flatpak info com.usecursor.Cursor >/dev/null 2>&1; then
     alias cursor="flatpak run com.usecursor.Cursor"

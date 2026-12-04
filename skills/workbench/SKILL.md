@@ -51,6 +51,10 @@ python3 ~/Developer/workbench/tools/workbench.py export-context --profile apple-
 ### Step 3: Audit & Align Project Against Rules
 Check the target project against Workbench invariants:
 * **Typography Over Containers**: Are blocks needlessly wrapped in cards? Use line-height, weight contrast, and section spacing first.
+* **Plain Section Shell**: On long claim/review/admin stacks, pair major section gaps with a hairline rule—whitespace alone is not enough; still avoid nested white cards (`pr-plain-section-shell`).
+* **Pixel Micro-Module Spacing**: If root rem is scaled (e.g. 125%), lock theme `--spacing` to **4px** (or another px module) so utilities do not land on 5/10/15/25px; ban half-steps on primary surfaces (`pr-px-micro-module-spacing`).
+* **Decoupled List Affordances**: In dense review lists, name → detail / empty row → expand; status chips carry decision meaning, not header-scope echo (`pr-decoupled-list-affordances`).
+* **Form-First Structured Asks**: Prefer yes/no + banded chips over chatbot re-ask for mass confirmation; outcomes live in platform UI (`pr-form-first-structured-asks`).
 * **Warm Canvas & Hairline Borders**: Is the canvas stark white (`#FFFFFF`)? Replace with warm linen/paper (`#FAF8F5`, `#fefdf8`, `#e8e6e1`) and 1px hairline borders (`rgba(0,0,0,0.08)`).
 * **Tabular Monospace Numerals**: Do live timers, counters, or financial amounts jitter? Attach `.monospacedDigit()` in SwiftUI or `font-variant-numeric: tabular-nums` in CSS.
 * **Quiet Action Ladder**: Exactly 1 prominent primary action per view; secondary actions muted.

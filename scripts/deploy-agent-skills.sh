@@ -16,6 +16,7 @@ if [[ ! -d "$SOURCE" ]]; then
 fi
 
 deployed=0
+stale=0
 for skill_dir in "$SOURCE"/*/; do
   [[ -d "$skill_dir" ]] || continue
   [[ -f "${skill_dir}SKILL.md" ]] || continue
@@ -23,8 +24,9 @@ for skill_dir in "$SOURCE"/*/; do
   [[ "$name" == "catalog.yaml" ]] && continue
 
   for target in "${TARGETS[@]}"; do
-    mkdir -p "${target}/${name}"
-    cp "${skill_dir}SKILL.md" "${target}/${name}/SKILL.md"
+    target_skill="${target}/${name}"
+    mkdir -p "$target_skill"
+    cp "${skill_dir}SKILL.md" "$target_skill/SKILL.md"
     if [[ -f "${skill_dir}reference.md" ]]; then
       cp "${skill_dir}reference.md" "${target}/${name}/reference.md"
     fi
@@ -35,6 +37,16 @@ for skill_dir in "$SOURCE"/*/; do
     if [[ -f "${skill_dir}repos.yaml" ]]; then
       cp "${skill_dir}repos.yaml" "${target}/${name}/repos.yaml"
     fi
+
+    # Keep target-only assets intact, but report them so copy-based deploys
+    # cannot silently hide runtime drift from the canonical source.
+    while IFS= read -r -d '' target_file; do
+      relative_path="${target_file#${target_skill}/}"
+      if [[ ! -f "${skill_dir}${relative_path}" ]]; then
+        echo "WARNING: target-only skill asset: ${target_file} (canonical source: ${skill_dir})" >&2
+        stale=$((stale + 1))
+      fi
+    done < <(find "$target_skill" -type f -print0)
   done
   deployed=$((deployed + 1))
   echo "Deployed skill: $name"
@@ -58,3 +70,6 @@ if [[ "$missing" -ne 0 ]]; then
 fi
 
 echo "Deployed $deployed skill(s) to Cursor, Antigravity, Codex, and Claude Code."
+if [[ "$stale" -gt 0 ]]; then
+  echo "Found $stale target-only skill asset(s); review them before removing." >&2
+fi

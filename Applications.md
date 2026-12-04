@@ -5,7 +5,6 @@ AirBuddy.app
 Antigravity.app
 Apple Configurator.app
 Arq.app
-Bartender 4.app
 Bitwarden.app
 Brave Browser.app
 Canary Mail.app
@@ -27,6 +26,7 @@ Hand Mirror.app
 HandBrake.app
 HomePass.app
 IINA.app
+Ice.app
 ImageOptim.app
 iA Writer.app
 iMazing.app
@@ -61,6 +61,7 @@ Raspberry Pi Imager.app
 Raycast.app
 Rectangle.app
 Reeder.app
+Refine.app
 RustDesk.app
 Sensei.app
 SF Symbols.app

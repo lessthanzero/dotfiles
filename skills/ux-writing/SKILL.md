@@ -76,7 +76,16 @@ An empty state must never just be "No items found".
 
 ---
 
-## 4. Trigger Boundaries
+## 4. Honesty, jobs, and speculation
+
+1. **Unavailable over fake precision**: Prefer `Unavailable` (or an explicit *sample*) to invented money, capture ratios, or scoped totals.
+2. **Name the job, not the channel**: Prefer *Follow-ups* / *Actions history* over channel-native chrome (*Comms*, *Slack*, *Work log*) when the surface is product work.
+3. **Suggestion badge**: Speculative policy maps and workshop taxonomies get a quiet dashed **Suggestion** (or *Example — not policy*) until product/legal owns them.
+4. **Company-wide stays labelled**: Do not imply filters slice metrics that cannot be sliced.
+
+---
+
+## 5. Trigger Boundaries
 
 - **Activate for**: Interface strings, button labels, validation messages, modal prompts, empty states, onboarding tooltips, status badges, and CLI command documentation.
 - **Do NOT activate for**: Code comments, commit messages (unless specifically requested), backend algorithms, legal contract phrasing, or marketing longform stories.

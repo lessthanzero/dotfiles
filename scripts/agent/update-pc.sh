@@ -12,16 +12,16 @@ if [[ "$(hostname -s 2>/dev/null)" == "fedora" ]] || [[ -f /etc/fedora-release ]
   if command -v plasma-safe-upgrade &>/dev/null; then
     exec plasma-safe-upgrade "$@"
   fi
-  echo "ERROR: plasma-safe-upgrade not installed. Run fedora-kinoite/bootstrap.sh" >&2
+  echo "ERROR: plasma-safe-upgrade not installed. Review and run fedora-workstation-profile/bootstrap.sh --apply" >&2
   exit 1
 fi
 
 if run_remote pc "echo ok" &>/dev/null; then
-  exec ssh pc plasma-safe-upgrade "$@"
+  exec ssh -t pc plasma-safe-upgrade "$@"
 fi
 
 if run_remote pc-remote "echo ok" &>/dev/null; then
-  exec ssh pc-remote plasma-safe-upgrade "$@"
+  exec ssh -t pc-remote plasma-safe-upgrade "$@"
 fi
 
 echo "ERROR: cannot reach pc (LAN) or pc-remote (Tailscale)" >&2

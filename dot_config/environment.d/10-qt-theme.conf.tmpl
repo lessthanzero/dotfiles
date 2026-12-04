@@ -1,0 +1,5 @@
+# Qt5ct is an optional bridge for Linux Mint/XFCE. Fedora KDE uses Plasma's
+# native Qt integration and should not inherit this override.
+{{ if eq (index .chezmoi.osRelease "id") "linuxmint" }}
+QT_QPA_PLATFORMTHEME=qt5ct
+{{ end }}

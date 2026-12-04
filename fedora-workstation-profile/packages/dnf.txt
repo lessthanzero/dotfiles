@@ -1,4 +1,4 @@
-# Base system packages for Fedora Kinoite (atomic desktop)
+# Shared CLI and workstation packages for mutable Fedora Workstation.
 git
 git-lfs
 openssh-server

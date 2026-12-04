@@ -1,15 +1,51 @@
 #!/usr/bin/env bash
-# Fedora Kinoite / Silverblue: full dev bootstrap.
-# Packages (rpm-ostree & flatpak) + Homebrew (mise, uv, just, direnv) + OMZ & p10k + Ollama/Open WebUI.
-# suitable for eventually converting the machine into a headless infrastructure node.
+# Fedora KDE Workstation (mutable Fedora): dev and homelab bootstrap.
+# Uses DNF, Flatpak, Homebrew, OMZ/p10k, and optional local Ollama/Open WebUI.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APPLY=0
+
+usage() {
+    cat <<'EOF'
+Usage: bootstrap.sh [--dry-run | --apply]
+
+Default: inspect the package manifests and summarize the changes without applying them.
+--apply: install configured packages and set up the workstation's optional host tools.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --dry-run) APPLY=0; shift ;;
+        --apply) APPLY=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
+    esac
+done
 
 echo "==> Verifying platform compatibility..."
-if [ ! -f /etc/os-release ] || ! grep -qiE 'fedora|kinoite|silverblue|sericea' /etc/os-release; then
-    echo "ERROR: This script is intended for Fedora Kinoite / Silverblue (Atomic Desktop)." >&2
+if [ ! -f /etc/os-release ] || ! grep -q '^ID=fedora$' /etc/os-release; then
+    echo "ERROR: This script is intended for Fedora Workstation." >&2
     exit 1
+fi
+if command -v rpm-ostree &>/dev/null || ! command -v dnf &>/dev/null; then
+    echo "ERROR: This profile requires mutable Fedora with DNF; Atomic Fedora is not supported." >&2
+    exit 1
+fi
+
+if (( APPLY == 0 )); then
+    echo "Dry run only; no changes made."
+    echo "DNF package manifest: ${SCRIPT_DIR}/packages/dnf.txt"
+    sed -E '/^[[:space:]]*(#|$)/d' "${SCRIPT_DIR}/packages/dnf.txt" | sed 's/^/  /'
+    echo "Flatpak manifest: ${SCRIPT_DIR}/packages/flatpaks.txt"
+    sed -E '/^[[:space:]]*(#|$)/d' "${SCRIPT_DIR}/packages/flatpaks.txt" | sed 's/^/  /'
+    cat <<'EOF'
+Applying also configures RPM Fusion/Flathub, DNF download-only updates,
+SSH/Tailscale, local Ollama/Open WebUI, user services, shell tools, and the
+default login shell. Review the script before using --apply on an existing host.
+EOF
+    exit 0
 fi
 
 # Ask for sudo upfront if needed
@@ -23,18 +59,9 @@ while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
 
 echo "==> Enabling RPM Fusion repositories..."
 if [ ! -f /etc/yum.repos.d/rpmfusion-free.repo ]; then
-    if command -v rpm-ostree &>/dev/null; then
-        sudo rpm-ostree install --apply-live -y \
-            https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
-            https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm || \
-        sudo rpm-ostree install -y \
-            https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
-            https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
-    else
-        sudo dnf install -y \
-            https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
-            https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
-    fi
+    sudo dnf install -y \
+        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
 else
     echo "RPM Fusion is already enabled."
 fi
@@ -50,17 +77,11 @@ while read -r pkg; do
     if ! rpm -q "$pkg" &>/dev/null; then
         to_install+=("$pkg")
     fi
-done < "${SCRIPT_DIR}/packages/rpm-ostree.txt"
+done < "${SCRIPT_DIR}/packages/dnf.txt"
 
 if [ ${#to_install[@]} -gt 0 ]; then
     echo "Installing: ${to_install[*]}..."
-    if command -v rpm-ostree &>/dev/null; then
-        sudo rpm-ostree install --apply-live -y "${to_install[@]}" || \
-        sudo rpm-ostree install -y "${to_install[@]}"
-        echo "NOTE: Some overlays require a reboot to be fully active."
-    else
-        sudo dnf install -y "${to_install[@]}"
-    fi
+    sudo dnf install -y "${to_install[@]}"
 else
     echo "All system packages are already installed."
 fi
@@ -83,25 +104,13 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 echo "==> Installing Homebrew developer packages..."
 brew install mise uv just direnv
 
-echo "==> Configuring automatic updates..."
-if command -v rpm-ostree &>/dev/null; then
-    # Configure rpm-ostreed automatic updates (stage on check)
-    if [ -f /etc/rpm-ostreed.conf ]; then
-        if ! grep -q "AutomaticUpdatePolicy=stage" /etc/rpm-ostreed.conf; then
-            sudo sed -i 's/#AutomaticUpdatePolicy=none/AutomaticUpdatePolicy=stage/' /etc/rpm-ostreed.conf
-            sudo sed -i 's/AutomaticUpdatePolicy=none/AutomaticUpdatePolicy=stage/' /etc/rpm-ostreed.conf
-        fi
-    fi
-    sudo systemctl enable --now rpm-ostreed-automatic.timer
-else
-    # Configure dnf-automatic for standard Fedora (download-only; apply with plasma-safe-upgrade)
-    if ! rpm -q dnf5-plugin-automatic &>/dev/null && ! rpm -q dnf-automatic &>/dev/null; then
-        sudo dnf install -y dnf5-plugin-automatic || sudo dnf install -y dnf-automatic
-    fi
-    sudo cp "${SCRIPT_DIR}/../root/etc/dnf/automatic.conf" /etc/dnf/automatic.conf
-    sudo systemctl enable --now dnf5-automatic.timer 2>/dev/null || \
-        sudo systemctl enable --now dnf-automatic.timer
+echo "==> Configuring DNF automatic downloads..."
+if ! rpm -q dnf5-plugin-automatic &>/dev/null && ! rpm -q dnf-automatic &>/dev/null; then
+    sudo dnf install -y dnf5-plugin-automatic || sudo dnf install -y dnf-automatic
 fi
+sudo cp "${SCRIPT_DIR}/../root/etc/dnf/automatic.conf" /etc/dnf/automatic.conf
+sudo systemctl enable --now dnf5-automatic.timer 2>/dev/null || \
+    sudo systemctl enable --now dnf-automatic.timer
 
 echo "==> Installing Plasma safe-upgrade scripts..."
 sudo install -m 0755 "${SCRIPT_DIR}/scripts/plasma-safe-upgrade.sh" /usr/local/bin/plasma-safe-upgrade
@@ -211,22 +220,22 @@ if [ "${SHELL}" != "$(command -v zsh)" ]; then
     chsh -s "$(command -v zsh)"
 fi
 
-echo "==> Applying chezmoi dotfiles..."
+echo "==> Checking chezmoi dotfiles..."
 if command -v chezmoi &>/dev/null; then
-    chezmoi apply --force
+    echo "Review the changes above, then run 'chezmoi apply' manually after resolving conflicts."
 elif [ -f ~/.local/bin/chezmoi ]; then
-    ~/.local/bin/chezmoi apply --force
+    echo "Review the changes with '~/.local/bin/chezmoi diff', then apply manually after resolving conflicts."
 else
     echo "Warning: chezmoi not found. Please install chezmoi and run 'chezmoi apply' manually."
 fi
 
 echo ""
 echo "============================================="
-echo "Fedora Kinoite bootstrap completed!"
+echo "Fedora KDE Workstation bootstrap completed!"
 echo "Next steps:"
-echo "  1. If any packages were layered, reboot the system."
+echo "  1. Review any package transaction and reboot only if requested."
 echo "  2. Run 'sudo tailscale up' to connect to your Tailnet."
-echo "  3. Verify services using: bash fedora-kinoite/verify.sh"
+echo "  3. Verify services using: bash fedora-workstation-profile/verify.sh"
 echo "  4. Apply system updates with: plasma-safe-upgrade (never: dnf upgrade -y kf6-* alone)"
 echo "  5. Access Open WebUI at http://localhost:3000"
 echo "============================================="

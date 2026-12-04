@@ -72,4 +72,6 @@ map ctrl+shift+space command_palette
 
 # Local voice-agent integration: private, same-user Kitty control only.
 allow_remote_control socket-only
+{{ if eq .chezmoi.os "darwin" }}
 listen_on unix:/Users/sashakatin/.local/state/voice-agent/kitty/voice-agent-{kitty_pid}
+{{ end }}

@@ -56,6 +56,13 @@ Guidelines for drafting outbound communications, community posts, and client inq
 - Direct, appreciative tone (*«Тема, привет! Я Саша Катин, и твой контакт дал мне...»*).
 - Cal.com link for scheduling: `https://cal.com/alexander-katin/30min`.
 
+### D. Engineer / client patch handoffs
+- Lead with the **artifact**, not process: one handoff doc, allowlisted paths, one PR per page lane.
+- Say what **not** to copy (demo seeds, credentials, media) as clearly as what to take.
+- Name remotes explicitly when they differ (*Forgejo design tip → GitHub production PR*); never imply a cross-forge merge exists.
+- Prefer checklists and tables over narrative essays; engineers skim for “which files / which branch / what rewrite.”
+- Mark speculative UX as **Suggestion** in both the UI and the handoff so policy and exploration stay distinct.
+
 ---
 
 ## 4. Anti-Patterns to Flag & Eliminate

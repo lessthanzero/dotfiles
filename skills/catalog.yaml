@@ -140,4 +140,13 @@ skills:
       - sasha voice
       - personal-voice
 
+  - name: uk-sole-trader-invoicing
+    triggers:
+      - invoice
+      - issue invoice
+      - bill client
+      - next invoice number
+      - mark invoice paid
+      - sole trader invoice
+
 

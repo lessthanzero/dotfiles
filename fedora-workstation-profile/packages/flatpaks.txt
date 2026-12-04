@@ -1,0 +1,13 @@
+# Flatpaks for Fedora KDE Workstation.
+# com.usecursor.Cursor (Note: Cursor is not available on Flathub; install manually)
+md.obsidian.Obsidian
+org.mozilla.firefox
+# Steam: prefer native RPM for Oblivion+MO2 (see vault ops/elder-scrolls.md Part 0).
+# Flatpak Steam is optional/legacy only — do not use it for Mod Organizer 2.
+# com.valvesoftware.Steam
+com.bitwarden.desktop
+com.github.tchx84.Flatseal
+io.missioncenter.MissionCenter
+io.github.flattool.Warehouse
+net.davidotek.pupgui2
+org.localsend.localsend_app

@@ -28,6 +28,7 @@ cask "rectangle"  # window tiling/snap (not Slate)
 cask "karabiner-elements"
 cask "stats"
 cask "the-unarchiver"
+cask "refine"  # local-first EN+RU writing assistant (Grammarly replacement; prefer Ollama, skip bundled weights)
 
 # Casks - Development
 cask "docker"

@@ -29,6 +29,7 @@ Shared pieces: **tmux**, **Kitty** (default terminal on Linux Mint/XFCE), **inte
 - **Shell**: [`dot_zshrc`](../dot_zshrc) initializes Homebrew PATH, Oh My Zsh (when present), **Powerlevel10k** (Tokyo Night–tuned [`dot_p10k.zsh`](../dot_p10k.zsh)), then shared extras. **`dot_zshrc` must source `~/.p10k.zsh` after OMZ** — without it, p10k re-runs the configuration wizard on every new terminal tab. Put secrets in `~/.zshrc.local` (gitignored pattern).
 - **Bootstrap**: [`macos/install.sh`](../macos/install.sh) runs `brew bundle`, [`scripts/install-omz-p10k.sh`](../scripts/install-omz-p10k.sh), Cursor/VS Code extensions; **chezmoi** is the canonical dotfile path—run `chezmoi apply` with this repo as your source (see [README](../README.md)). Post-setup: [`macos/verify.sh`](../macos/verify.sh).
 - **Window tiling**: **Rectangle** ([`macos/Brewfile`](../macos/Brewfile) cask `rectangle`) — not Slate. Configure shortcuts in Rectangle → Settings after install. Linux XFCE/Mint uses **Super+Left/Right** via wmctrl scripts ([`linux-mint/xfce-ux-mint.sh`](../linux-mint/xfce-ux-mint.sh)); on macOS use Rectangle’s defaults (e.g. **Ctrl+Option+arrow** for halves) or your own bindings.
+- **Writing assistant**: **Refine** ([`macos/Brewfile`](../macos/Brewfile) cask `refine`) replaces Grammarly; wire to existing Ollama models and skip bundled weights — see [`docs/writing-assistant.md`](writing-assistant.md).
 
 ### Arch Linux (typical laptop)
 
@@ -110,8 +111,8 @@ bash linux-mint/verify.sh
 # macOS
 bash macos/verify.sh
 
-# Fedora Kinoite
-bash fedora-kinoite/verify.sh
+# Fedora Workstation
+bash fedora-workstation-profile/verify.sh
 ```
 
 Manual spot-checks:
@@ -127,5 +128,5 @@ Manual spot-checks:
 
 ## Manual steps that may remain
 
-- Install [Oh My Zsh](https://ohmyz.sh/) and clone Powerlevel10k if [`linux-mint/bootstrap.sh`](../linux-mint/bootstrap.sh), [`fedora-kinoite/bootstrap.sh`](../fedora-kinoite/bootstrap.sh), [`macos/install.sh`](../macos/install.sh), or [`arch/bootstrap.sh`](../arch/bootstrap.sh) has not already done so.
+- Install [Oh My Zsh](https://ohmyz.sh/) and clone Powerlevel10k if [`linux-mint/bootstrap.sh`](../linux-mint/bootstrap.sh), [`fedora-workstation-profile/bootstrap.sh`](../fedora-workstation-profile/bootstrap.sh), [`macos/install.sh`](../macos/install.sh), or [`arch/bootstrap.sh`](../arch/bootstrap.sh) has not already done so.
 - On Steam Deck, choose distrobox vs host for CLIs per Valve’s current guidance.

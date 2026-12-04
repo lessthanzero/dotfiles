@@ -39,6 +39,10 @@ repos=(
   "${HOME}/Developer/ancient-text-lab"
   "${HOME}/Developer/cipher-lab"
   "${HOME}/Developer/workbench"
+  "${HOME}/Developer/micro-apps/daily-absurd-oracle"
+  "${HOME}/Developer/micro-apps/tiny-sound-crimes"
+  "${HOME}/Developer/micro-apps/pocket-antiquarian"
+  "${HOME}/Developer/micro-apps/api-benchmarks"
 )
 
 echo "==> Syncing repositories to Forgejo..."

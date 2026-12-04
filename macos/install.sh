@@ -346,10 +346,9 @@ if command -v mas &> /dev/null; then
     # Reading & News
     echo "Install Reeder."
     run mas install 1449412482
-    
-    # Safari Extensions
-    echo "Install Grammarly for Safari."
-    run mas install 1462114288
+
+    # Writing: Grammarly for Safari removed. Use Homebrew cask `refine`
+    # (see docs/writing-assistant.md) with local Ollama models for EN+RU.
     
     echo "Upgrade any Mac App Store applications."
     run mas upgrade

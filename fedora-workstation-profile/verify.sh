@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sanity checks after Fedora Kinoite bootstrap + chezmoi apply.
+# Sanity checks for Fedora KDE Workstation bootstrap.
 set -euo pipefail
 
 FAIL=0
@@ -19,7 +19,7 @@ fi
 echo ""
 echo "==> Git Configuration"
 if [ -n "$(git config --global user.name || true)" ] && [ -n "$(git config --global user.email || true)" ]; then
-    ok "Git user.name and user.email are set ($(git config --global user.name) <$(git config --global user.email)>)"
+    ok "Git identity is configured"
 else
     fail "Git user.name or user.email is not set. Check dot_gitconfig.tmpl or chezmoi config."
 fi
@@ -45,7 +45,6 @@ echo "==> Tailscale Connection"
 if command -v tailscale &>/dev/null; then
     if tailscale status &>/dev/null; then
         ok "Tailscale is connected"
-        tailscale status | head -n 5 || true
     else
         warn "Tailscale is installed but not logged in. Run: sudo tailscale up"
     fi
@@ -92,11 +91,7 @@ if command -v dbus-update-activation-environment &>/dev/null; then
         warn "KDE Plasma workspace env hook missing (run chezmoi apply)"
     fi
     if command -v flatpak &>/dev/null && flatpak info com.valvesoftware.Steam &>/dev/null; then
-        if flatpak run --command=bash com.valvesoftware.Steam -c "/home/sashakatin/.var/app/com.valvesoftware.Steam/.local/share/Steam/ubuntu12_32/steam-runtime/amd64/usr/bin/steam-runtime-check-requirements" &>/dev/null; then
-            ok "Steam Flatpak requirements check passed (Exit Code 0)"
-        else
-            warn "Steam Flatpak requirements check returned non-zero (flatpak-portal.service needs restart?)"
-        fi
+        echo "INFO: Steam Flatpak installed; run its runtime check from a local Steam session if needed."
     fi
 else
     warn "dbus-update-activation-environment tool not found"

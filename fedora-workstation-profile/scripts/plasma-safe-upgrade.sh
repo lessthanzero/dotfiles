@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Safe KDE/Plasma upgrade — always couples kf6 with plasma/kwin/kscreenlocker.
+# Safe KDE/Plasma upgrade — keeps KF6, Plasma, Qt, and greeter companions aligned.
 # Never run: dnf upgrade -y kf6-* alone (breaks plasmalogin greeter).
 set -euo pipefail
 
@@ -30,7 +30,8 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "==> Dry run: packages with available updates"
   dnf check-update \
     'kf6-*' 'plasma-*' 'kdeplasma-*' \
-    'kwin*' 'kscreenlocker*' 'libplasma*' 'libkworkspace6*' 2>/dev/null || true
+    'kwin*' 'kscreenlocker*' 'libplasma*' 'libkworkspace6*' \
+    'qt6-*' 'layer-shell-qt*' 'powerdevil*' 2>/dev/null || true
   exit 0
 fi
 
@@ -47,7 +48,10 @@ sudo dnf upgrade -y \
   'kwin*' \
   'kscreenlocker*' \
   'libplasma*' \
-  'libkworkspace6*'
+  'libkworkspace6*' \
+  'qt6-*' \
+  'layer-shell-qt*' \
+  'powerdevil*'
 
 echo ""
 echo "==> Verifying Plasma coherence..."
